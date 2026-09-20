@@ -18,7 +18,7 @@ use embedded_graphics::{
     primitives::{Line, PrimitiveStyle, Rectangle},
 };
 
-pub const ORIENTATION: Orientation = Orientation::Landscape;
+pub const ORIENTATION: Orientation = Orientation::Portrait;
 pub const BACKGROUND_COLOR: Rgb888 = Rgb888::CSS_BLANCHED_ALMOND;
 pub const FOREGROUND_COLOR: Rgb888 = Rgb888::new(39, 28, 23); // dark brown
 pub const FONT: MonoFont<'static> = FONT_9X15_BOLD;
@@ -26,26 +26,10 @@ pub const FONT: MonoFont<'static> = FONT_9X15_BOLD;
 const PAGE_TURN_RECTANGLE: Rectangle = Rectangle::new(Point::new(270, 0), Size::new(50, 45));
 const BRUSH_WIDTH: u32 = 7;
 
-const DOG_WALK: Image565View = {
-    const IMAGE: Image565Fixed<320, 240, SCREEN_PIXELS> = tga!(concat!(
+const MAYDAY_LOGO: Image565View = {
+    const IMAGE: Image565Fixed<240, 320, SCREEN_PIXELS> = tga!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/assets/paint-dog-walk.tga"
-    ))
-    .to_565();
-    IMAGE.view()
-};
-const CRAB_BEACH: Image565View = {
-    const IMAGE: Image565Fixed<320, 240, SCREEN_PIXELS> = tga!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/assets/paint-crab-beach.tga"
-    ))
-    .to_565();
-    IMAGE.view()
-};
-const CAVE_ART: Image565View = {
-    const IMAGE: Image565Fixed<320, 240, SCREEN_PIXELS> = tga!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/assets/paint-cave-art.tga"
+        "/assets/mayday.tga"
     ))
     .to_565();
     IMAGE.view()
@@ -157,25 +141,19 @@ where
 #[derive(Clone, Copy, Debug, Default, serde::Deserialize, serde::Serialize)]
 enum Page {
     #[default]
-    CrabBeach,
-    DogWalk,
-    CaveArt,
+    StartUp,
 }
 
 impl Page {
     fn next(self) -> Self {
         match self {
-            Self::CrabBeach => Self::DogWalk,
-            Self::DogWalk => Self::CaveArt,
-            Self::CaveArt => Self::CrabBeach,
+            Self::StartUp => Self::StartUp,
         }
     }
 
     fn bitmap(self) -> Image565View {
         match self {
-            Self::CrabBeach => CRAB_BEACH,
-            Self::DogWalk => DOG_WALK,
-            Self::CaveArt => CAVE_ART,
+            Self::StartUp => MAYDAY_LOGO,
         }
     }
 }
