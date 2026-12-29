@@ -82,7 +82,7 @@ async fn inner_main(spawner: Spawner) -> Result<Infallible, Error> {
             .await?;
     match exit {
         app::Exit::CalibrationRequested => {
-            info!("Clear touch calibration and reset; the paint page selection remains");
+            info!("Clear touch calibration and reset");
             calibration_flash_block.clear()?;
             esp_hal::system::software_reset();
         }

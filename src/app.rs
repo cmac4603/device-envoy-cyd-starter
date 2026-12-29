@@ -18,6 +18,8 @@ use embedded_graphics::{
     primitives::{Line, PrimitiveStyle, Rectangle},
 };
 
+use crate::app::Page::StartUp;
+
 pub const ORIENTATION: Orientation = Orientation::Portrait;
 pub const BACKGROUND_COLOR: Rgb888 = Rgb888::CSS_BLANCHED_ALMOND;
 pub const FOREGROUND_COLOR: Rgb888 = Rgb888::new(39, 28, 23); // dark brown
@@ -49,13 +51,9 @@ where
     // Split the CYD into its display and touch components.
     let (display, touch) = cyd.parts();
 
-    // For ease of use, create a full frame buffer for the display.
-    // (When memory is tighter, the library supports smaller buffers, tiling, and streaming pixels.)
     let mut frame = display.full_frame_mut();
 
-    // Which coloring book page should we start with? Read a variant from the flash block.
-    // If empty or the flash block contains the wrong type, default to the first page.
-    let mut page = page_flash_block.load::<Page>()?.unwrap_or_default();
+    let mut page = Page::StartUp;
 
     // Draw the first page's bitmap to the frame buffer.
     DrawItem::Bitmap {
@@ -70,9 +68,6 @@ where
     // Send the frame buffer to the device.
     frame.flush().await?;
 
-    // Keep track of the previous touch point for drawing lines.
-    let mut previous_point = None;
-
     // Start the "game" loop.
     loop {
         // User must always be able to recalibrate the touch screen.
@@ -85,51 +80,14 @@ where
         // Read the next touch event if any. This never blocks; it returns immediately.
         // Use a match statement to handle the different types of touch events.
         match touch.try_read()? {
+            Some(TouchEvent::Down { point: _}) => {
+                page.next();
+            }
             // When there is no new touch input,
-            None => {
+            None | _ => {
                 // Avoid repeatedly flushing the display while idle.
                 Timer::after_millis(16).await;
                 continue;
-            }
-            // When a touch begins in the page-turn area,
-            Some(TouchEvent::Down { point }) if PAGE_TURN_RECTANGLE.contains(point) => {
-                // clear the previous touch point and advance to the next page.
-                previous_point = None;
-                page = page.next();
-                DrawItem::Bitmap {
-                    view: page.bitmap(),
-                    top_left: Point::zero(),
-                }
-                .draw(&mut frame);
-
-                // Optionally, write text to the frame buffer.
-                // frame.write_text("Device Envoy Paint Book");
-
-                // Remember the new page selection in flash.
-                page_flash_block.save(&page)?;
-            }
-            // When a touch begins elsewhere on the page,
-            Some(TouchEvent::Down { point }) => {
-                // remember the touched point.
-                previous_point = Some(point);
-            }
-            // When the touch moves,
-            Some(TouchEvent::Move { point }) => {
-                // draw a line from the previous point (if any) using the color beneath it.
-                if let Some(previous_point) = &mut previous_point {
-                    if let Some(color) = frame.pixel(*previous_point) {
-                        Line::new(*previous_point, point)
-                            .into_styled(PrimitiveStyle::with_stroke(color, BRUSH_WIDTH))
-                            .draw(&mut frame)
-                            .unwrap_infallible();
-                    }
-                    *previous_point = point;
-                }
-            }
-            // When the touch is released,
-            Some(TouchEvent::Up) => {
-                // clear the previous touch point.
-                previous_point = None;
             }
         }
 
@@ -142,18 +100,21 @@ where
 enum Page {
     #[default]
     StartUp,
+    APScanner,
 }
 
 impl Page {
     fn next(self) -> Self {
         match self {
             Self::StartUp => Self::StartUp,
+            Self::APScanner => Self::APScanner,
         }
     }
 
     fn bitmap(self) -> Image565View {
         match self {
             Self::StartUp => MAYDAY_LOGO,
+            Self::APScanner => MAYDAY_LOGO,
         }
     }
 }
